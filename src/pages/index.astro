@@ -1,0 +1,543 @@
+---
+import Base from '../layouts/Base.astro';
+import MobileNav from '../components/MobileNav.astro';
+import Logo from '../components/Logo.astro';
+import Gallery from '../components/Gallery.astro';
+import ReservaForm from '../components/ReservaForm.astro';
+import WhatsAppButton from '../components/WhatsAppButton.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { site, waLink } from '../config/site';
+import { findItem, ars, menu } from '../data/menu';
+import { unsplash } from '../lib/img';
+import { restaurantSchema } from '../lib/schema';
+import '../styles/theme.css';
+
+const P = {
+  hero: 'photo-1600891964092-4316c288032e',
+  chef: 'photo-1577219492769-b63a779fac28',
+  pasta: 'photo-1692640911594-d6d8da5e05a2',
+  sorrentinos: 'photo-1587740908075-9e245070dfaa',
+  empanadas: 'photo-1769254870299-338bfd99aabd',
+  lasana: 'photo-1767065584295-e5879ad624c2',
+  vacio: 'photo-1778855400007-37cbd89592ef',
+  flan: 'photo-1780798465831-de1e4d58ee46',
+  vermut: 'photo-1603048004570-6a82fc507364',
+  mesaLarga: 'photo-1670899460364-ebc917bac09a',
+};
+const hero = unsplash(P.hero, { w: 1100, ratio: 4 / 5, q: 72 });
+const ogImage = unsplash(P.hero, { w: 1200, ratio: 1.91 }).src;
+const chef = unsplash(P.chef, { w: 760, ratio: 4 / 5 });
+const pasta = unsplash(P.pasta, { w: 560, ratio: 1 });
+const feature = unsplash(P.sorrentinos, { w: 900, ratio: 4 / 5 });
+const mesa = unsplash(P.mesaLarga, { w: 1200, ratio: 4 / 3 });
+
+const featured = findItem('sorrentinos');
+const list = [
+  { item: findItem('mila-napo'), img: null, alt: '' },
+  { item: findItem('empanada-carne'), img: P.empanadas, alt: 'Empanadas doradas al horno servidas en plato blanco' },
+  { item: findItem('lasana'), img: P.lasana, alt: 'Porción de lasaña gratinada con queso fundido levantada con tenedor' },
+  { item: findItem('vacio'), img: P.vacio, alt: 'Corte a la parrilla en su punto, cortado en fetas, con chimichurri y papas fritas' },
+  { item: findItem('flan'), img: P.flan, alt: 'Flan casero bañado en caramelo con una cuchara' },
+  { item: findItem('vermut'), img: P.vermut, alt: 'Vaso de vermut con hielo y rodaja de naranja' },
+];
+
+const salon = [
+  { id: 'photo-1552960226-639240203497', alt: 'Salón en penumbra con lámparas colgantes cálidas sobre las mesas' },
+  { id: 'photo-1761138785048-9dae4abb0a0c', alt: 'Mesa de madera con copa de vino tinto y carne en sartén de hierro' },
+  { id: 'photo-1782196020161-df1a9bf21f64', alt: 'Cocinero salteando en la plancha con llamarada en la cocina abierta' },
+  { id: 'photo-1778694277039-5cbf0b9a1fcf', alt: 'Comensales cenando a la luz de las velas en el salón' },
+  { id: 'photo-1771360873707-f435ef9732ea', alt: 'Nidos de pasta fresca y palote enharinados sobre la mesada' },
+  { id: 'photo-1720365522305-92ad8a7a3475', alt: 'Vino tinto sirviéndose en una copa sobre la mesa' },
+];
+
+const feed = [
+  { id: 'photo-1792860462957-11334eabf81c', alt: 'Flan con caramelo en bowl blanco', cap: 'El flan no se negocia. Mixto, siempre.', likes: 412 },
+  { id: 'photo-1549889450-0e0fb9c1d668', alt: 'Empanadas doradas recién salidas del horno sobre una tabla de madera', cap: 'Jueves de empanadas al horno de barro.', likes: 538 },
+  { id: 'photo-1528605248644-14dd04022da1', alt: 'Grupo de amigos comiendo y conversando alrededor de una mesa', cap: 'La mesa larga un sábado a las 23.', likes: 694 },
+  { id: 'photo-1778850620699-79ba3ff60bf0', alt: 'Ravioles con tomates cherry y salvia en plato blanco', cap: 'Ravioles del día con salvia de la huerta.', likes: 377 },
+  { id: 'photo-1546964124-0cce460f38ef', alt: 'Bandeja de carnes asadas recién salidas de la parrilla', cap: 'Domingo de parrillada para dos (o para cuatro).', likes: 821 },
+  { id: 'photo-1595311229337-9b538bd7fdb4', alt: 'Mesa larga puesta con copas y servilletas para un evento', cap: 'Mesa puesta para un cumple de 30.', likes: 289 },
+];
+
+// QR decorativo (no escaneable): patrón determinístico con los tres "ojos" de un QR real.
+const N = 21;
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const eye = (x: number, y: number) => [[0, 0], [14, 0], [0, 14]].some(([ex, ey]) => x >= ex && x < ex + 7 && y >= ey && y < ey + 7);
+const qr: [number, number][] = [];
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  if (eye(x, y)) continue;
+  if (x < 8 && y < 8 || x > 12 && y < 8 || x < 8 && y > 12) continue;
+  if (rnd() > 0.52) qr.push([x, y]);
+}
+const totalItems = menu.reduce((n, c) => n + c.items.length, 0);
+const evento = waLink('¡Hola Mantel Largo! Quiero consultar por un evento en el salón del fondo. Somos __ personas, para el día __.');
+---
+<Base image={ogImage} schema={restaurantSchema({ image: ogImage })}>
+  <MobileNav slot="header" brand={site.name}
+    links={[{ href: '#historia', label: 'Historia' }, { href: '/carta', label: 'La carta' }, { href: '#salon', label: 'El salón' }, { href: '#eventos', label: 'Eventos' }, { href: '#visitanos', label: 'Dónde estamos' }]}
+    cta={{ href: '#reservas', label: 'Reservar mesa' }}>
+    <Logo slot="logo" />
+  </MobileNav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="kicker">Bodegón de barrio · Pichincha, Rosario</p>
+        <h1>Milanesas para dos, pastas del día y <em>vermut a toda hora.</em></h1>
+        <p class="lede">Cocina de bodegón, abundante y sin vueltas, en una esquina de Pichincha. Mediodía y noche, de martes a domingo.</p>
+        <div class="hero-cta">
+          <a class="btn btn--tomato" href="#reservas">Reservar mesa</a>
+          <a class="btn btn--ghost" href="/carta">Ver la carta</a>
+        </div>
+        <dl class="hero-facts">
+          <div><dt>Hoy en la pizarra</dt><dd>Ñoquis con osobuco</dd></div>
+          <div><dt>Mesa para 2</dt><dd>desde {ars(32500)}</dd></div>
+        </dl>
+      </div>
+      <figure class="hero-fig">
+        <div class="hero-img">
+          <img src={hero.src} srcset={hero.srcset} sizes="(max-width: 860px) 100vw, 55vw" width={hero.width} height={hero.height}
+            alt="Bife de chorizo a la parrilla con papas fritas en plato blanco, sobre la mesa del bodegón" fetchpriority="high" loading="eager" decoding="async" />
+        </div>
+        <p class="sticker" aria-hidden="true"><span>Pastas</span><span>amasadas</span><span>hoy · 9 h</span></p>
+        <figcaption><span>En la foto</span> Bife de chorizo 400 g con papas fritas — {ars(findItem('bife-chorizo').price)}</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      {[0, 1].map(() => (
+        <span>Vermut a toda hora <i></i> Pastas amasadas cada mañana <i></i> Sifón en todas las mesas <i></i> Opciones sin TACC <i></i> Pedidos para llevar por WhatsApp <i></i> Salón privado para 40 <i></i></span>
+      ))}
+    </div>
+  </div>
+
+  <!-- HISTORIA -->
+  <section id="historia" class="section story">
+    <div class="container story-grid">
+      <div class="story-imgs" data-reveal>
+        <img class="s-main" src={chef.src} srcset={chef.srcset} sizes="(max-width: 860px) 80vw, 34vw" width={chef.width} height={chef.height} alt="Cocinero emplatando bajo las lámparas cálidas de la cocina" loading="lazy" decoding="async" />
+        <img class="s-small" src={pasta.src} srcset={pasta.srcset} sizes="(max-width: 860px) 45vw, 18vw" width={pasta.width} height={pasta.height} alt="Mano levantando tallarines caseros recién cortados y enharinados" loading="lazy" decoding="async" />
+      </div>
+      <div class="story-copy" data-reveal>
+        <p class="kicker">La historia</p>
+        <h2>Una mesa de nueve metros y la receta de la abuela <em>Nélida.</em></h2>
+        <p class="drop">En 2019 Lucía y Martín Benedetti abrieron Mantel Largo en lo que había sido un almacén de ramos generales de Pichincha. Se quedaron con las baldosas calcáreas, la heladera de madera y una mesa de nueve metros que hoy reúne a vecinos, cumpleaños y sobremesas que terminan tarde.</p>
+        <p>La cocina es la de siempre, hecha con tiempo: el tuco se cocina cuatro horas, la pasta se amasa todas las mañanas y la carne llega de un frigorífico de Casilda. Sin espumas ni porciones mínimas. Sí con sifón en la mesa.</p>
+        <ul class="facts">
+          <li><strong>120 kg</strong><span>de harina amasada por semana</span></li>
+          <li><strong>9 m</strong><span>de mesa compartida en el salón</span></li>
+          <li><strong>{totalItems}</strong><span>platos en la carta, con opciones sin TACC</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- DESTACADOS -->
+  <section id="destacados" class="section dishes">
+    <div class="container">
+      <header class="sec-head" data-reveal>
+        <p class="kicker">Lo que más sale</p>
+        <h2>De la cocina <em>al centro de la mesa.</em></h2>
+      </header>
+      <div class="dish-grid">
+        <article class="dish-feature" data-reveal>
+          <img src={feature.src} srcset={feature.srcset} sizes="(max-width: 860px) 100vw, 44vw" width={feature.width} height={feature.height} alt="Sorrentinos caseros con queso rallado y hojas verdes en plato oscuro" loading="lazy" decoding="async" />
+          <div class="df-body">
+            <p class="df-tag">{featured.note} · Nº 01</p>
+            <h3>{featured.name}</h3>
+            <p>{featured.desc}</p>
+            <p class="price">{ars(featured.price)}</p>
+          </div>
+        </article>
+        <ol class="dish-list">
+          {list.map(({ item, img, alt }, i) => (
+            <li data-reveal>
+              <span class="num">{String(i + 2).padStart(2, '0')}</span>
+              {img ? (() => { const t = unsplash(img, { w: 240, ratio: 1 }); return <img src={t.src} srcset={t.srcset} sizes="96px" width="96" height="96" alt={alt} loading="lazy" decoding="async" />; })()
+                : <span class="dl-ph" aria-hidden="true">Para dos</span>}
+              <div>
+                <h3>{item.name}{item.note && <small>{item.note}</small>}</h3>
+                <p>{item.desc}</p>
+              </div>
+              <span class="price">{ars(item.price)}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <p class="dishes-more"><a class="btn btn--ghost" href="/carta">Ver la carta completa ({totalItems} platos)</a></p>
+    </div>
+  </section>
+
+  <!-- CARTA DIGITAL TEASER -->
+  <section id="carta" class="section qr">
+    <div class="container qr-grid">
+      <div class="qr-copy" data-reveal>
+        <p class="kicker kicker--light">Carta digital</p>
+        <h2>La carta, en la mesa <em>y en tu celular.</em></h2>
+        <p>Cada mesa tiene su QR. Lo escaneás y ves la carta completa con precios al día, sin descargar nada.</p>
+        <ul class="ticks">
+          <li>Filtrá por <strong>sin TACC</strong>, <strong>veggie</strong> o <strong>picante</strong>.</li>
+          <li>Buscá un plato por nombre o ingrediente.</li>
+          <li>Armá tu pedido para llevar y mandalo por WhatsApp.</li>
+        </ul>
+        <a class="btn btn--paper" href="/carta">Abrir la carta</a>
+      </div>
+      <div class="tent" data-reveal aria-hidden="true">
+        <div class="tent-card">
+          <p class="tent-top">Mesa 7</p>
+          <svg viewBox="-1 -1 23 23" class="qr-svg">
+            <rect x="-1" y="-1" width="23" height="23" fill="#fffaf1" />
+            {[[0, 0], [14, 0], [0, 14]].map(([x, y]) => (<g><rect x={x + .5} y={y + .5} width="6" height="6" fill="none" stroke="#26170f" /><rect x={x + 2} y={y + 2} width="3" height="3" fill="#26170f" /></g>))}
+            {qr.map(([x, y]) => <rect x={x} y={y} width="1" height="1" fill="#26170f" />)}
+          </svg>
+          <p class="tent-cta">Escaneá y mirá la carta</p>
+          <p class="tent-brand">Mantel Largo</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SALÓN -->
+  <section id="salon" class="section salon">
+    <div class="container">
+      <header class="sec-head sec-head--split" data-reveal>
+        <div>
+          <p class="kicker">El salón</p>
+          <h2>Baldosas calcáreas, luz baja <em>y ruido de sobremesa.</em></h2>
+        </div>
+        <p class="lede">Sesenta cubiertos adentro, doce en la vereda y una cocina a la vista donde se ve salir cada plato.</p>
+      </header>
+      <div class="mosaic" data-reveal>
+        <Gallery images={salon} ratio={4 / 3} cols={3} />
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIOS -->
+  <section class="section voices" aria-labelledby="voces-t">
+    <div class="container">
+      <header class="sec-head" data-reveal>
+        <p class="kicker">Lo que dicen en la mesa</p>
+        <h2 id="voces-t">Sobremesas <em>que se cuentan.</em></h2>
+      </header>
+      <div class="voices-grid">
+        <figure class="v-big" data-reveal>
+          <blockquote><p>“Pedimos la milanesa para dos y sobró para el otro día. El flan es exactamente el de mi abuela. Volvimos tres sábados seguidos.”</p></blockquote>
+          <figcaption><strong>Carolina M.</strong> vecina de Pichincha</figcaption>
+        </figure>
+        <figure data-reveal>
+          <blockquote><p>“Soy celíaco y es de los pocos lugares donde como pasta tranquilo. Te explican todo sin que tengas que preguntar dos veces.”</p></blockquote>
+          <figcaption><strong>Hernán R.</strong> cliente desde 2021</figcaption>
+        </figure>
+        <figure data-reveal>
+          <blockquote><p>“Festejamos los 60 de mi viejo en el salón del fondo, éramos 28. Menú de pasos, torta propia y cero estrés.”</p></blockquote>
+          <figcaption><strong>Sofía L.</strong> cumpleaños familiar</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVENTOS -->
+  <section id="eventos" class="section events">
+    <div class="container ev-grid">
+      <div class="ev-img" data-reveal>
+        <img src={mesa.src} srcset={mesa.srcset} sizes="(max-width: 860px) 100vw, 52vw" width={mesa.width} height={mesa.height} alt="Mesa larga con un grupo grande de personas cenando y brindando" loading="lazy" decoding="async" />
+      </div>
+      <div class="ev-copy" data-reveal>
+        <p class="kicker">Eventos y salón privado</p>
+        <h2>El salón del fondo, <em>para 12 a 40.</em></h2>
+        <p>Cumpleaños, despedidas, cenas de fin de año y almuerzos de equipo. El salón tiene entrada propia, música a tu elección y la mesa larga de siempre.</p>
+        <dl class="ev-list">
+          <div><dt>Menú de pasos</dt><dd>Entrada, pasta o parrilla, postre y bebida. Desde {ars(38000)} por persona.</dd></div>
+          <div><dt>Mesa de picada</dt><dd>Fiambres, empanadas y provoleta al centro. Desde {ars(24000)} por persona.</dd></div>
+          <div><dt>Torta propia</dt><dd>Sin cargo de descorche de torta. Nosotros ponemos las velitas.</dd></div>
+        </dl>
+        <a class="btn btn--tomato" href={evento} target="_blank" rel="noopener">Consultar fecha por WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTAGRAM -->
+  <section class="section ig" aria-labelledby="ig-t">
+    <div class="container">
+      <header class="ig-head" data-reveal>
+        <span class="ig-avatar" aria-hidden="true"><Logo size={40} /></span>
+        <div>
+          <h2 id="ig-t" class="ig-handle">{site.social.instagram}</h2>
+          <p>Mantel Largo · Bodegón · Pichincha, Rosario</p>
+        </div>
+        <p class="ig-stats"><span><strong>1.284</strong> publicaciones</span><span><strong>18,6 mil</strong> seguidores</span></p>
+      </header>
+      <ul class="ig-grid">
+        {feed.map((f) => {
+          const t = unsplash(f.id, { w: 480, ratio: 1 });
+          return (
+            <li>
+              <figure>
+                <img src={t.src} srcset={t.srcset} sizes="(max-width: 640px) 50vw, 33vw" width={t.width} height={t.height} alt={f.alt} loading="lazy" decoding="async" />
+                <figcaption>
+                  <span class="ig-likes"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3.2 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.6 0 5.5 3.9 4 6.9C19 15.6 12 20 12 20z"/></svg><span class="sr-only">Me gusta:</span> {f.likes}</span>
+                  <span class="ig-cap">{f.cap}</span>
+                </figcaption>
+              </figure>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+
+  <div class="gingham" aria-hidden="true"></div>
+
+  <!-- RESERVAS + DÓNDE -->
+  <section id="reservas" class="section book">
+    <div class="container book-grid">
+      <div class="book-form" data-reveal>
+        <p class="kicker">Reservas</p>
+        <h2>Guardamos <em>tu mesa.</em></h2>
+        <p class="lede">Completá los datos y se abre WhatsApp con el mensaje listo. Te confirmamos en menos de una hora.</p>
+        <ReservaForm />
+      </div>
+      <aside id="visitanos" class="book-info" data-reveal aria-labelledby="visit-t">
+        <h2 id="visit-t" class="info-title">Dónde y cuándo</h2>
+        <div class="info-block">
+          <h3>Dirección</h3>
+          <p>{site.contact.street}, Barrio Pichincha<br />Rosario, Santa Fe</p>
+          <p class="muted">A dos cuadras del bulevar Oroño. Estacionamiento medido en la cuadra; bicicletero en la puerta.</p>
+          <a class="link-arrow" href={site.contact.mapsUrl} target="_blank" rel="noopener">Cómo llegar
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+        </div>
+        <div class="info-block">
+          <h3>Horarios</h3>
+          <table class="hours">
+            <caption class="sr-only">Horarios de atención</caption>
+            <tbody>
+              {site.schedule.map((s) => <tr class={s.spec ? '' : 'closed'}><th scope="row">{s.days}</th><td>{s.label}</td></tr>)}
+            </tbody>
+          </table>
+          <p class="muted">La cocina cierra 30 minutos antes. Feriados: consultá por WhatsApp.</p>
+        </div>
+        <div class="info-block">
+          <h3>Para llevar</h3>
+          <p>Armá el pedido desde la carta y retiralo por el mostrador en 30 minutos.</p>
+          <a class="link-arrow" href="/carta">Pedir desde la carta
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <SiteFooter slot="footer" />
+  <WhatsAppButton message="¡Hola Mantel Largo! Quería consultar por una mesa." label="Escribinos por WhatsApp" />
+</Base>
+
+<style>
+  /* HERO */
+  .hero { padding-block: clamp(1.5rem, 4vw, 3.5rem) clamp(3rem, 6vw, 5rem); }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+  .hero h1 { font-size: clamp(3rem, 5.4vw, 5.3rem); margin: 1.2rem 0 1.5rem; }
+  .hero h1 em { color: var(--c-tomato-text); display: block; font-size: .86em; line-height: 1; margin-top: .1em; }
+  .hero-cta { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+  .hero-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 2.5rem 0 0; padding-top: 1.25rem; border-top: 1.5px solid var(--c-ink); max-width: 30rem; }
+  .hero-facts dt { font: 700 .72rem/1.2 var(--font-display); letter-spacing: .14em; text-transform: uppercase; color: var(--c-muted); }
+  .hero-facts dd { margin: .3rem 0 0; font-size: 1.15rem; font-style: italic; }
+  .hero-fig { margin: 0; position: relative; }
+  .hero-img { aspect-ratio: 4 / 5; overflow: hidden; border-radius: 2px; box-shadow: 14px 14px 0 var(--c-tomato); max-height: calc(100vh - 210px); min-height: 420px; width: 100%; margin-left: auto; }
+  .hero-img img { width: 100%; height: 100%; object-fit: cover; }
+  .sticker { position: absolute; left: -2.2rem; top: 2.2rem; width: 8.5rem; height: 8.5rem; border-radius: 50%; background: var(--c-mustard); color: var(--c-ink); display: grid; place-content: center; text-align: center; transform: rotate(-12deg); font: 800 1.05rem/1.02 var(--font-display); font-stretch: 78%; text-transform: uppercase; box-shadow: 0 0 0 2px var(--c-ink); }
+  .sticker span:last-child { font-size: .78rem; letter-spacing: .06em; margin-top: .3rem; }
+  .hero-fig figcaption { margin-top: 1.6rem; font-size: 1rem; font-style: italic; color: var(--c-muted); }
+  .hero-fig figcaption span { font: 700 .72rem/1 var(--font-display); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--c-tomato-text); margin-right: .5rem; }
+  @media (max-width: 860px) {
+    .hero { padding-top: .5rem; }
+    .hero-grid { grid-template-columns: 1fr; gap: 2rem; }
+    .hero-fig { order: -1; margin-right: 10px; }
+    .hero-img { aspect-ratio: 5 / 4; max-height: none; box-shadow: 10px 10px 0 var(--c-tomato); }
+    .sticker { left: auto; right: -4px; top: auto; bottom: 4.2rem; width: 6.4rem; height: 6.4rem; font-size: .85rem; }
+    .sticker span:last-child { font-size: .66rem; }
+    .hero-fig figcaption { margin-top: 1.1rem; font-size: .92rem; }
+    .hero h1 { margin-top: .9rem; }
+  }
+
+  /* TICKER */
+  .ticker { background: var(--c-tomato); color: var(--c-on-tomato); overflow: hidden; border-block: 2px solid var(--c-ink); }
+  .ticker-track { display: flex; width: max-content; animation: tick 48s linear infinite; }
+  .ticker span { display: flex; align-items: center; gap: 1.4rem; padding: .95rem .7rem; white-space: nowrap; font: 800 1.15rem/1 var(--font-display); font-stretch: 78%; text-transform: uppercase; letter-spacing: .02em; }
+  .ticker i { width: .55rem; height: .55rem; background: var(--c-mustard); transform: rotate(45deg); display: inline-block; }
+  @keyframes tick { to { transform: translateX(-50%); } }
+
+  /* HISTORIA */
+  .story-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2.5rem, 7vw, 6.5rem); align-items: center; }
+  .story-imgs { position: relative; padding: 0 12% 18% 0; }
+  .story-imgs img { border-radius: 2px; object-fit: cover; }
+  .s-main { width: 100%; aspect-ratio: 4 / 5; }
+  .s-small { position: absolute; right: 0; bottom: 0; width: 48%; aspect-ratio: 1; border: 8px solid var(--c-paper); }
+  .story-copy h2 { margin: 1rem 0 1.75rem; font-size: clamp(2.4rem, 5vw, 4.3rem); }
+  .story-copy h2 em, .sec-head h2 em, .ev-copy h2 em, .book h2 em { color: var(--c-tomato-text); }
+  .story-copy p + p { margin-top: 1rem; }
+  .drop::first-letter { float: left; font: 800 5.2rem/.8 var(--font-display); font-stretch: 75%; color: var(--c-tomato); margin: .35rem .6rem 0 0; }
+  .facts { list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1.5px solid var(--c-ink); }
+  .facts li { padding: 1.1rem 1rem 0 0; display: grid; gap: .35rem; }
+  .facts li + li { padding-left: 1rem; border-left: 1px solid var(--c-line-strong); }
+  .facts strong { font: 800 2.4rem/1 var(--font-display); font-stretch: 75%; }
+  .facts span { font-size: .95rem; line-height: 1.35; color: var(--c-muted); }
+  @media (max-width: 860px) {
+    .story-grid { grid-template-columns: 1fr; }
+    .story-imgs { max-width: 30rem; }
+  }
+  @media (max-width: 520px) {
+    .facts { grid-template-columns: 1fr; }
+    .facts li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--c-line-strong); padding-top: .9rem; margin-top: .9rem; }
+    .facts li { grid-template-columns: 5.5rem 1fr; align-items: center; padding-top: .9rem; }
+  }
+
+  /* SECCIONES: encabezado */
+  .sec-head { margin-bottom: clamp(2.5rem, 5vw, 4rem); max-width: 52rem; }
+  .sec-head h2 { margin-top: 1rem; }
+  .sec-head--split { max-width: none; display: grid; grid-template-columns: 1.4fr 1fr; gap: 2rem; align-items: end; }
+  @media (max-width: 860px) { .sec-head--split { grid-template-columns: 1fr; } }
+
+  /* DESTACADOS */
+  .dishes { background: var(--c-paper-2); }
+  .dish-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4rem); align-items: start; }
+  .dish-feature { position: sticky; top: 90px; background: var(--c-ink); color: var(--c-paper); border-radius: 2px; overflow: hidden; }
+  .dish-feature img { width: 100%; aspect-ratio: 4 / 4.2; object-fit: cover; }
+  .df-body { padding: 1.6rem 1.6rem 1.8rem; display: grid; gap: .6rem; }
+  .df-tag { font: 700 .74rem/1 var(--font-display); letter-spacing: .14em; text-transform: uppercase; color: var(--c-mustard); }
+  .dish-feature h3 { font-size: clamp(1.7rem, 2.8vw, 2.3rem); }
+  .dish-feature p { color: rgb(243 234 217 / .85); font-size: 1.05rem; }
+  .dish-feature .price { color: var(--c-mustard); font: 800 1.9rem/1 var(--font-display); margin-top: .3rem; }
+  .dish-list { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--c-ink); }
+  .dish-list li { display: grid; grid-template-columns: 2.2rem 96px minmax(0, 1fr) auto; gap: 1.2rem; align-items: center; padding: 1.25rem 0; border-bottom: 1px solid var(--c-line-strong); }
+  .dish-list .num { font: 700 .9rem/1 var(--font-display); color: var(--c-tomato-text); align-self: start; padding-top: .4rem; }
+  .dish-list img, .dl-ph { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; }
+  .dl-ph { display: grid; place-items: center; background: var(--gingham); font: 800 .9rem/1 var(--font-display); text-transform: uppercase; color: var(--c-ink); border: 2px solid var(--c-ink); text-shadow: 0 0 6px var(--c-paper), 0 0 2px var(--c-paper); }
+  .dish-list h3 { font-size: 1.35rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; }
+  .dish-list h3 small { font: 700 .66rem/1 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--c-on-tomato); background: var(--c-tomato); padding: .3rem .45rem; border-radius: 2px; font-stretch: 100%; }
+  .dish-list p { font-size: 1rem; color: var(--c-muted); margin-top: .35rem; line-height: 1.45; }
+  .dish-list .price { font: 800 1.3rem/1 var(--font-display); white-space: nowrap; align-self: start; padding-top: .3rem; }
+  .dishes-more { margin-top: 2.5rem; text-align: center; }
+  @media (max-width: 860px) {
+    .dish-grid { grid-template-columns: 1fr; }
+    .dish-feature { position: static; }
+  }
+  @media (max-width: 560px) {
+    .dish-list li { grid-template-columns: 72px minmax(0, 1fr); grid-template-areas: 'img body' 'img price'; gap: .25rem 1rem; }
+    .dish-list .num { display: none; }
+    .dish-list img, .dl-ph { width: 72px; height: 72px; grid-area: img; align-self: start; }
+    .dl-ph { font-size: .72rem; }
+    .dish-list li > div { grid-area: body; }
+    .dish-list .price { grid-area: price; padding-top: .5rem; }
+    .dish-list h3 { font-size: 1.2rem; }
+  }
+
+  /* QR / CARTA DIGITAL */
+  .qr { background: var(--c-bottle); color: var(--c-paper); overflow: hidden; }
+  .qr-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 3rem; align-items: center; }
+  .kicker--light { color: var(--c-mustard); }
+  .qr h2 { margin: 1rem 0 1.5rem; }
+  .qr h2 em { color: var(--c-mustard); }
+  .qr-copy > p { font-size: 1.2rem; max-width: 36ch; color: rgb(243 234 217 / .9); }
+  .ticks { list-style: none; padding: 0; margin: 1.75rem 0 2.25rem; display: grid; gap: .75rem; }
+  .ticks li { position: relative; padding-left: 2rem; color: rgb(243 234 217 / .92); }
+  .ticks li::before { content: ''; position: absolute; left: 0; top: .45em; width: 1.1rem; height: .55rem; border-left: 2.5px solid var(--c-mustard); border-bottom: 2.5px solid var(--c-mustard); transform: rotate(-45deg); }
+  .ticks strong { color: var(--c-paper); }
+  .tent { display: grid; place-items: center; padding: 2rem 0; }
+  .tent-card { width: min(100%, 300px); background: var(--c-input); color: var(--c-ink); padding: 1.5rem 1.5rem 1.75rem; border-radius: 4px; transform: rotate(4deg); box-shadow: -14px 14px 0 var(--c-tomato); text-align: center; position: relative; padding-top: 2.75rem; overflow: hidden; }
+  .tent-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 22px; background: var(--gingham); }
+  .tent-top { font: 700 .78rem/1 var(--font-display); letter-spacing: .16em; text-transform: uppercase; color: var(--c-muted); margin-bottom: 1rem; }
+  .qr-svg { width: 100%; height: auto; shape-rendering: crispEdges; }
+  .tent-cta { font: 800 1.4rem/1.05 var(--font-display); font-stretch: 78%; text-transform: uppercase; margin-top: 1.1rem; }
+  .tent-brand { font-style: italic; color: var(--c-tomato-text); margin-top: .35rem; }
+  @media (max-width: 860px) { .qr-grid { grid-template-columns: 1fr; } .tent-card { width: min(78%, 280px); } }
+
+  /* SALÓN (mosaico sobre el componente Gallery) */
+  .mosaic { --gap: .9rem; }
+  .mosaic :global(.gal.gal) { grid-template-columns: repeat(6, 1fr); grid-auto-rows: clamp(140px, 17vw, 250px); }
+  .mosaic :global(.gal-item.gal-item) { border-radius: 2px; grid-column: span 2; }
+  .mosaic :global(.gal-item:nth-child(1)) { grid-column: span 4; grid-row: span 2; }
+  @media (max-width: 800px) {
+    .mosaic :global(.gal.gal) { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 42vw; }
+    .mosaic :global(.gal-item.gal-item) { grid-column: span 1; grid-row: span 1; }
+    .mosaic :global(.gal-item.gal-item:nth-child(1)), .mosaic :global(.gal-item.gal-item:nth-child(6)) { grid-column: span 2; }
+    .mosaic :global(.gal-item.gal-item:nth-child(1)) { grid-row: span 1; }
+  }
+
+  /* TESTIMONIOS */
+  .voices { padding-top: 0; }
+  .voices-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 0; border-top: 1.5px solid var(--c-ink); border-bottom: 1.5px solid var(--c-ink); }
+  .voices figure { margin: 0; padding: 2rem 2rem 2rem 0; display: grid; gap: 1.5rem; align-content: space-between; }
+  .voices figure + figure { padding-left: 2rem; border-left: 1px solid var(--c-line-strong); }
+  .voices blockquote { margin: 0; font-size: 1.15rem; line-height: 1.5; font-style: italic; }
+  .v-big blockquote { font-size: clamp(1.4rem, 2.3vw, 1.85rem); line-height: 1.3; }
+  .v-big blockquote p::first-letter { color: var(--c-tomato); }
+  .voices figcaption { font-size: .95rem; color: var(--c-muted); }
+  .voices figcaption strong { display: block; font: 800 1.05rem/1.2 var(--font-display); color: var(--c-ink); text-transform: uppercase; letter-spacing: .03em; }
+  @media (max-width: 860px) {
+    .voices-grid { grid-template-columns: 1fr; }
+    .voices figure, .voices figure + figure { padding: 1.75rem 0; border-left: 0; }
+    .voices figure + figure { border-top: 1px solid var(--c-line-strong); }
+  }
+
+  /* EVENTOS */
+  .events { background: var(--c-mustard); }
+  .events .kicker { color: var(--c-ink); }
+  .ev-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }
+  .ev-img img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; box-shadow: 14px 14px 0 var(--c-ink); }
+  .ev-copy h2 { margin: 1rem 0 1.5rem; }
+  .events .ev-copy h2 em { color: var(--c-ink); text-decoration: underline; text-decoration-color: var(--c-tomato); text-decoration-thickness: .08em; text-underline-offset: .12em; }
+  .ev-list { margin: 2rem 0 2.25rem; border-top: 1.5px solid var(--c-ink); }
+  .ev-list div { display: grid; grid-template-columns: 10rem 1fr; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid rgb(38 23 15 / .3); }
+  .ev-list dt { font: 800 1.05rem/1.25 var(--font-display); text-transform: uppercase; letter-spacing: .02em; }
+  .ev-list dd { margin: 0; font-size: 1.05rem; line-height: 1.45; }
+  @media (max-width: 860px) { .ev-grid { grid-template-columns: 1fr; } .ev-img img { box-shadow: 10px 10px 0 var(--c-ink); } }
+  @media (max-width: 520px) { .ev-list div { grid-template-columns: 1fr; gap: .3rem; } }
+
+  /* INSTAGRAM */
+  .ig .container { max-width: 1000px; }
+  .ig-head { display: grid; grid-template-columns: auto 1fr auto; gap: 1.1rem; align-items: center; margin-bottom: 1.75rem; }
+  .ig-avatar { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--c-paper); box-shadow: 0 0 0 2px var(--c-paper), 0 0 0 4px var(--c-tomato); }
+  .ig-avatar :global(span) { display: none; }
+  .ig-handle { font: 800 1.5rem/1.1 var(--font-display); font-stretch: 85%; }
+  .ig-head p { font-size: 1rem; color: var(--c-muted); }
+  .ig-stats { display: flex; gap: 1.5rem; }
+  .ig-stats strong { font-family: var(--font-display); color: var(--c-ink); }
+  .ig-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .ig-grid figure { margin: 0; position: relative; aspect-ratio: 1; overflow: hidden; }
+  .ig-grid img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+  .ig-grid figcaption { position: absolute; inset: auto 0 0 0; padding: 2.5rem 1rem 1rem; background: linear-gradient(transparent, rgb(20 12 8 / .85)); color: var(--c-paper); display: grid; gap: .3rem; font-size: 1rem; line-height: 1.35; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; }
+  .ig-likes { display: inline-flex; align-items: center; gap: .4rem; font: 700 .9rem/1 var(--font-display); }
+  .ig-grid figure:hover figcaption { opacity: 1; transform: none; }
+  .ig-grid figure:hover img { transform: scale(1.04); }
+  @media (hover: none) { .ig-grid figcaption { opacity: 1; transform: none; padding: 2rem .6rem .6rem; } .ig-cap { display: none; } }
+  @media (max-width: 640px) {
+    .ig-grid { grid-template-columns: repeat(2, 1fr); }
+    .ig-head { grid-template-columns: auto 1fr; }
+    .ig-stats { grid-column: 1 / -1; font-size: .95rem; }
+  }
+
+  /* RESERVAS */
+  .book { background: var(--c-paper); }
+  .book-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(2.5rem, 6vw, 6rem); align-items: start; }
+  .book h2 { margin: 1rem 0 1rem; }
+  .book .lede { margin-bottom: 2.25rem; }
+  .book-info { background: var(--c-ink); color: var(--c-paper); padding: clamp(1.75rem, 3vw, 2.5rem); border-radius: 2px; display: grid; gap: 1.75rem; }
+  .info-title { font-size: clamp(2rem, 3.5vw, 2.8rem); color: var(--c-mustard); }
+  .info-block { display: grid; gap: .6rem; padding-top: 1.25rem; border-top: 1px solid rgb(243 234 217 / .25); }
+  .info-block h3 { font: 700 .78rem/1.2 var(--font-display); letter-spacing: .14em; text-transform: uppercase; color: var(--c-mustard); }
+  .info-block p { font-size: 1.05rem; }
+  .muted { color: rgb(243 234 217 / .75); font-size: .98rem !important; }
+  .hours { width: 100%; border-collapse: collapse; font-size: 1.02rem; }
+  .hours th { text-align: left; font-weight: 500; padding: .45rem 1rem .45rem 0; }
+  .hours td { text-align: right; padding: .45rem 0; font-family: var(--font-display); font-weight: 600; }
+  .hours tr + tr { border-top: 1px dashed rgb(243 234 217 / .22); }
+  .hours .closed td { color: var(--c-mustard); }
+  .link-arrow { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; font: 700 1rem/1 var(--font-display); color: var(--c-paper); text-decoration-color: var(--c-mustard); text-underline-offset: .3em; }
+  .link-arrow:hover { color: var(--c-mustard); }
+  @media (max-width: 960px) { .book-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 520px) { .hours th, .hours td { display: block; text-align: left; padding: 0; } .hours tr { display: block; padding: .5rem 0; } }
+</style>

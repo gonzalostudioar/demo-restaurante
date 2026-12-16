@@ -1,0 +1,120 @@
+---
+/**
+ * Formulario de reserva → WhatsApp. Usa la clase `cform` (y `.status`) para mantener el contrato de las pruebas de calidad.
+ * Valida fecha (no pasada, no lunes = cerrado) y arma un mensaje legible para el encargado de salón.
+ */
+import { site } from '../config/site';
+const times = ['12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '20:00', '20:30', '21:00', '21:30', '22:00', '22:30', '23:00'];
+const people = ['1', '2', '3', '4', '5', '6', '7', '8'];
+---
+<form class="cform rform" data-wa={site.contact.whatsapp} novalidate>
+  <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  <label class="full">
+    <span>Nombre y apellido</span>
+    <input name="nombre" autocomplete="name" required minlength="2" placeholder="Ej.: Carolina Méndez" />
+  </label>
+  <label>
+    <span>Fecha</span>
+    <input name="fecha" type="date" required />
+  </label>
+  <label>
+    <span>Horario</span>
+    <select name="hora" required>
+      <option value="">Elegí un horario</option>
+      <optgroup label="Mediodía">{times.filter((t) => t < '15').map((t) => <option>{t}</option>)}</optgroup>
+      <optgroup label="Noche">{times.filter((t) => t > '15').map((t) => <option>{t}</option>)}</optgroup>
+    </select>
+  </label>
+  <fieldset class="full people">
+    <legend>Personas</legend>
+    <div class="chips">
+      {people.map((p, i) => (
+        <label class="chip"><input type="radio" name="personas" value={p} required checked={i === 1} /><span>{p}</span></label>
+      ))}
+    </div>
+    <p class="hint">¿Son más de 8? Mirá <a href="#eventos">el salón del fondo</a>.</p>
+  </fieldset>
+  <label class="full">
+    <span>Notas <small>(opcional)</small></span>
+    <textarea name="notas" rows="3" placeholder="Cumpleaños, silla para bebé, celiaquía, mesa en la vereda…"></textarea>
+  </label>
+  <button type="submit" class="btn btn--tomato">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9.5 9.5c.3 1.6 1.4 3 3 4l1.2-1 2 1-.4 1.6c-3.3.2-6.6-3-6.5-6.4L10.4 8l1 2z"/></svg>
+    Pedir reserva por WhatsApp
+  </button>
+  <p class="status" role="status" aria-live="polite"></p>
+  <p class="fine">Confirmamos cada reserva a mano en menos de 1 hora (dentro del horario de atención). Tolerancia: 15 minutos.</p>
+</form>
+<script>
+  const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  document.querySelectorAll<HTMLFormElement>('form.rform').forEach((form) => {
+    const status = form.querySelector('.status') as HTMLElement;
+    const date = form.querySelector<HTMLInputElement>('input[name=fecha]')!;
+    const today = new Date();
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    date.min = iso(today);
+    const checkDate = () => {
+      date.setCustomValidity('');
+      if (!date.value) return;
+      const d = new Date(date.value + 'T12:00');
+      if (date.value < date.min) date.setCustomValidity('Elegí una fecha a partir de hoy.');
+      else if (d.getDay() === 1) date.setCustomValidity('Los lunes estamos cerrados. Elegí otro día.');
+    };
+    date.addEventListener('change', () => { checkDate(); if (!date.validity.valid) status.textContent = date.validationMessage; else status.textContent = ''; });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      checkDate();
+      if (!form.checkValidity()) {
+        form.classList.add('touched');
+        const bad = form.querySelector(':invalid') as HTMLInputElement | null;
+        status.textContent = bad === date && date.value ? `Revisá la fecha: ${date.validationMessage}` : 'Revisá los campos marcados: nombre, fecha y horario son obligatorios.';
+        bad?.focus();
+        return;
+      }
+      const f = new FormData(form);
+      if (f.get('botcheck')) return;
+      const d = new Date(String(f.get('fecha')) + 'T12:00');
+      const fecha = `${DAYS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
+      const lines = [
+        '¡Hola Mantel Largo! Quiero reservar una mesa:',
+        `• Nombre: ${f.get('nombre')}`,
+        `• Día: ${fecha}`,
+        `• Horario: ${f.get('hora')} h`,
+        `• Personas: ${f.get('personas')}`,
+      ];
+      const notas = String(f.get('notas') || '').trim();
+      if (notas) lines.push(`• Notas: ${notas}`);
+      window.open(`https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener');
+      status.textContent = 'Abrimos WhatsApp con tu reserva lista para enviar. Te confirmamos por ahí.';
+    });
+  });
+</script>
+<style>
+  .rform { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem 1rem; }
+  .full, .status, .fine, .rform > button { grid-column: 1 / -1; }
+  label, legend { display: grid; gap: .4rem; font: 600 .8rem/1.2 var(--font-display); letter-spacing: .08em; text-transform: uppercase; }
+  label small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  input, select, textarea { width: 100%; min-height: 48px; padding: .8rem .95rem; border: 1.5px solid var(--c-line-strong); border-radius: 4px; background: var(--c-input); font: 400 1.05rem/1.3 var(--font-body); letter-spacing: 0; text-transform: none; }
+  textarea { resize: vertical; }
+  input:focus, select:focus, textarea:focus { border-color: var(--c-tomato); outline: 2px solid var(--c-tomato); outline-offset: 0; }
+  :global(.rform.touched) input:invalid, :global(.rform.touched) select:invalid { border-color: var(--c-error); background: #fff3ee; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  legend { margin-bottom: .5rem; padding: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .chip { position: relative; display: block; }
+  .chip input { position: absolute; inset: 0; opacity: 0; min-height: 0; margin: 0; cursor: pointer; }
+  .chip span { display: grid; place-items: center; width: 48px; height: 48px; border: 1.5px solid var(--c-line-strong); border-radius: 50%; font: 700 1.05rem/1 var(--font-display); background: var(--c-input); transition: background .2s, color .2s, border-color .2s; }
+  .chip input:checked + span { background: var(--c-ink); color: var(--c-paper); border-color: var(--c-ink); }
+  .chip input:focus-visible + span { outline: 3px solid var(--c-tomato); outline-offset: 2px; }
+  .chip:hover span { border-color: var(--c-ink); }
+  .hint { margin-top: .6rem; font-size: .95rem; color: var(--c-muted); text-transform: none; letter-spacing: 0; }
+  .hint a { color: var(--c-tomato-text); }
+  .rform > button { justify-self: start; }
+  .hp { position: absolute; left: -9999px; }
+  .status { min-height: 1.5em; font-size: 1rem; font-weight: 500; color: var(--c-tomato-text); }
+  .fine { font-size: .9rem; color: var(--c-muted); }
+  @media (max-width: 560px) {
+    .rform { grid-template-columns: 1fr; }
+    .rform > button { justify-self: stretch; }
+  }
+</style>

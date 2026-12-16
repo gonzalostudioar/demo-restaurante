@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/theme.css';
+---
+<Base title="Página no encontrada" noindex>
+  <section class="section container nf">
+    <p class="kicker">Error 404</p>
+    <h1>Esta mesa <em>no existe.</em></h1>
+    <p>Puede que el enlace haya cambiado. La cocina sigue abierta: volvé al inicio o mirá la carta.</p>
+    <div class="nf-cta"><a class="btn btn--tomato" href="/">Volver al inicio</a><a class="btn btn--ghost" href="/carta">Ver la carta</a></div>
+  </section>
+</Base>
+<style>
+  .nf { text-align: center; display: grid; justify-items: center; gap: 1.25rem; min-height: 70vh; align-content: center; }
+  .nf h1 { font-size: clamp(3rem, 10vw, 7rem); text-transform: uppercase; font-stretch: 75%; }
+  .nf h1 em { color: var(--c-tomato-text); text-transform: none; }
+  .nf-cta { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; }
+</style>

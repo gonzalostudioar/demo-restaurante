@@ -1,0 +1,348 @@
+---
+import Base from '../layouts/Base.astro';
+import MobileNav from '../components/MobileNav.astro';
+import Logo from '../components/Logo.astro';
+import WhatsAppButton from '../components/WhatsAppButton.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { site } from '../config/site';
+import { menu, tagInfo, ars, updated, type Tag } from '../data/menu';
+import { restaurantSchema } from '../lib/schema';
+import { unsplash } from '../lib/img';
+import '../styles/theme.css';
+
+const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const filters: Tag[] = ['veggie', 'sinTacc', 'picante'];
+const total = menu.reduce((n, c) => n + c.items.length, 0);
+const og = unsplash('photo-1587740908075-9e245070dfaa', { w: 1200, ratio: 1.91 }).src;
+---
+<Base title="La carta" bodyClass="page-carta" image={og}
+  description={`Carta digital de Mantel Largo, bodegón en Pichincha, Rosario: ${total} platos con precios al día, opciones sin TACC y veggie. Pedí para llevar por WhatsApp.`}
+  schema={restaurantSchema({ image: og })}>
+  <MobileNav slot="header" brand={site.name}
+    links={[{ href: '/', label: 'Inicio' }, { href: '/#historia', label: 'Historia' }, { href: '/#eventos', label: 'Eventos' }, { href: '/#visitanos', label: 'Dónde estamos' }]}
+    cta={{ href: '/#reservas', label: 'Reservar mesa' }}>
+    <Logo slot="logo" />
+  </MobileNav>
+
+  <header class="carta-head">
+    <div class="container">
+      <p class="kicker">Carta digital · {total} platos</p>
+      <h1>La carta</h1>
+      <p class="sub">Precios en pesos argentinos, IVA incluido. Actualizada en {updated}. Avisanos si tenés alguna alergia o intolerancia.</p>
+      <div class="tools" id="buscar">
+        <div class="search">
+          <label for="q" class="sr-only">Buscar en la carta</label>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="q" type="search" placeholder="Buscar: ñoquis, provoleta, flan…" autocomplete="off" enterkeyhint="search" />
+        </div>
+        <div class="filters" role="group" aria-label="Filtrar por">
+          {filters.map((t) => (
+            <button type="button" class={`fchip t-${t}`} data-filter={t} aria-pressed="false">
+              <span class="ic" aria-hidden="true"></span>{tagInfo[t].label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p class="result" role="status" aria-live="polite"></p>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Categorías de la carta">
+    <div class="tabs-in">
+      <a class="tab-search" href="#buscar" aria-label="Ir al buscador">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      </a>
+      {menu.map((c) => <a class="tab" href={`#${c.id}`} data-tab={c.id}>{c.name}</a>)}
+    </div>
+  </nav>
+
+  <div class="container carta">
+    {menu.map((c, ci) => (
+      <section id={c.id} class="cat" data-cat={c.id} aria-labelledby={`h-${c.id}`}>
+        <header class="cat-head">
+          <span class="cat-num" aria-hidden="true">{String(ci + 1).padStart(2, '0')}</span>
+          <h2 id={`h-${c.id}`}>{c.name}</h2>
+          <p>{c.intro}</p>
+        </header>
+        <ul class="items">
+          {c.items.map((it) => (
+            <li class="item" data-id={it.id} data-name={it.name} data-price={it.price} data-tags={(it.tags ?? []).join(' ')}
+              data-search={norm(`${it.name} ${it.desc} ${(it.tags ?? []).map((t) => tagInfo[t].label).join(' ')} ${c.name}`)}>
+              <div class="it-main">
+                <h3>{it.name}{it.note && <span class="note">{it.note}</span>}</h3>
+                <span class="leader" aria-hidden="true"></span>
+                <span class="price">{ars(it.price)}</span>
+              </div>
+              <p class="desc">{it.desc}</p>
+              <div class="it-foot">
+                {it.tags && it.tags.length > 0 && (
+                  <ul class="tags" aria-label="Características">
+                    {it.tags.map((t) => <li class={`tag t-${t}`}><span class="ic" aria-hidden="true"></span>{tagInfo[t].short}</li>)}
+                  </ul>
+                )}
+                <button type="button" class="add" data-add aria-label={`Agregar ${it.name} al pedido para llevar`}>
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  <span class="add-l">Agregar</span><span class="qty" aria-hidden="true"></span>
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+    <div class="empty" hidden>
+      <p><strong>No encontramos platos con esa búsqueda.</strong> Probá con otra palabra o quitá los filtros.</p>
+      <button type="button" class="btn btn--ghost" data-reset>Ver toda la carta</button>
+    </div>
+    <aside class="legend" aria-label="Referencias">
+      <p><strong>Sin TACC:</strong> elaboramos en un sector separado con productos certificados, pero la cocina es compartida. Avisanos al pedir.</p>
+      <p><strong>Para llevar:</strong> agregá platos con el botón “Agregar” y mandanos el pedido por WhatsApp. Retirás por el mostrador en ~30 minutos.</p>
+    </aside>
+  </div>
+
+  <!-- Pedido para llevar -->
+  <div class="order" hidden data-order>
+    <div class="order-sheet" id="order-sheet" hidden>
+      <div class="sheet-head">
+        <h2>Tu pedido para llevar</h2>
+        <button type="button" class="x" data-close aria-label="Cerrar detalle del pedido">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <ul class="lines"></ul>
+      <button type="button" class="clear" data-clear>Vaciar pedido</button>
+    </div>
+    <div class="order-bar">
+      <button type="button" class="ob-sum" aria-expanded="false" aria-controls="order-sheet" data-toggle>
+        <span class="ob-count"></span>
+        <span class="ob-total"></span>
+        <span class="ob-more">Ver detalle</span>
+      </button>
+      <a class="btn btn--tomato ob-send" href="#" target="_blank" rel="noopener" data-send>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/></svg>
+        Enviar por WhatsApp
+      </a>
+    </div>
+  </div>
+
+  <SiteFooter slot="footer" />
+  <WhatsAppButton message="¡Hola Mantel Largo! Tengo una consulta sobre la carta." label="Consultar la carta por WhatsApp" />
+</Base>
+
+<script>
+  import { site } from '../config/site';
+  const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const fmt = (n: number) => '$' + n.toLocaleString('es-AR');
+  const q = document.getElementById('q') as HTMLInputElement;
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+  const items = [...document.querySelectorAll<HTMLElement>('.item')];
+  const cats = [...document.querySelectorAll<HTMLElement>('.cat')];
+  const tabs = [...document.querySelectorAll<HTMLAnchorElement>('.tab')];
+  const tabsIn = document.querySelector('.tabs-in') as HTMLElement;
+  const result = document.querySelector('.result') as HTMLElement;
+  const empty = document.querySelector('.empty') as HTMLElement;
+
+  /* --- Búsqueda + filtros --- */
+  function apply() {
+    const term = norm(q.value);
+    const active = chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.dataset.filter!);
+    let shown = 0;
+    items.forEach((it) => {
+      const tags = (it.dataset.tags || '').split(' ');
+      const ok = (!term || term.split(/\s+/).every((w) => it.dataset.search!.includes(w))) && active.every((t) => tags.includes(t));
+      it.hidden = !ok;
+      if (ok) shown++;
+    });
+    cats.forEach((c) => {
+      const any = c.querySelector('.item:not([hidden])');
+      c.hidden = !any;
+      const tab = tabs.find((t) => t.dataset.tab === c.dataset.cat);
+      if (tab) tab.hidden = !any;
+    });
+    empty.hidden = shown > 0;
+    const filtering = term || active.length;
+    result.textContent = filtering ? (shown === 1 ? 'Mostrando 1 plato.' : `Mostrando ${shown} platos.`) : '';
+  }
+  q.addEventListener('input', apply);
+  chips.forEach((c) => c.addEventListener('click', () => { c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true')); apply(); }));
+  document.querySelector('[data-reset]')?.addEventListener('click', () => { q.value = ''; chips.forEach((c) => c.setAttribute('aria-pressed', 'false')); apply(); q.focus(); });
+  document.querySelector('.tab-search')?.addEventListener('click', (e) => { e.preventDefault(); document.getElementById('buscar')!.scrollIntoView({ block: 'center' }); q.focus({ preventScroll: true }); });
+
+  /* --- Pestaña activa según la sección visible --- */
+  // Solo se desplaza el contenedor de pestañas (scrollTo), nunca la página. Respeta prefers-reduced-motion.
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const scrollTabs = (left: number) => tabsIn.scrollTo({ left: Math.max(0, left), behavior: reduced.matches ? 'auto' : 'smooth' });
+  let current: string | null = null;
+  const setActive = (id: string | null) => {
+    if (id === current) return;
+    current = id;
+    tabs.forEach((t) => { if (t.dataset.tab === id) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); });
+    const tab = tabs.find((t) => t.dataset.tab === id);
+    if (!tab) { scrollTabs(0); return; } // arriba de la primera sección: mostrar el comienzo de la barra
+    const offset = tab.getBoundingClientRect().left - tabsIn.getBoundingClientRect().left + tabsIn.scrollLeft;
+    scrollTabs(offset - 64);
+  };
+  const atTop = () => { const first = cats.find((c) => !c.hidden); return !first || first.getBoundingClientRect().top > 160; };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      if (atTop()) return;
+      entries.forEach((e) => { if (e.isIntersecting) setActive((e.target as HTMLElement).dataset.cat!); });
+    }, { rootMargin: '-90px 0px -65% 0px' });
+    cats.forEach((c) => io.observe(c));
+  }
+  const onScroll = () => { if (atTop()) setActive(null); };
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  /* --- Pedido para llevar por WhatsApp --- */
+  const order = new Map<string, number>();
+  const bar = document.querySelector('[data-order]') as HTMLElement;
+  const sheet = document.getElementById('order-sheet') as HTMLElement;
+  const toggle = document.querySelector('[data-toggle]') as HTMLButtonElement;
+  const lines = sheet.querySelector('.lines') as HTMLElement;
+  const send = document.querySelector('[data-send]') as HTMLAnchorElement;
+  const byId = new Map(items.map((it) => [it.dataset.id!, it]));
+  const openSheet = (o: boolean) => { sheet.hidden = !o; toggle.setAttribute('aria-expanded', String(o)); toggle.querySelector('.ob-more')!.textContent = o ? 'Ocultar' : 'Ver detalle'; };
+
+  function render() {
+    let count = 0, sum = 0;
+    const rows: string[] = [];
+    lines.innerHTML = '';
+    order.forEach((n, id) => {
+      const it = byId.get(id)!; const price = Number(it.dataset.price); const name = it.dataset.name!;
+      count += n; sum += n * price; rows.push(`${n} x ${name} (${fmt(n * price)})`);
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="l-name"></span><span class="l-ctrl"><button type="button" data-dec aria-label="Quitar uno">−</button><span class="l-n">${n}</span><button type="button" data-inc aria-label="Sumar uno">+</button></span><span class="l-price">${fmt(n * price)}</span>`;
+      (li.querySelector('.l-name') as HTMLElement).textContent = name;
+      li.querySelector('[data-dec]')!.setAttribute('aria-label', `Quitar un ${name}`);
+      li.querySelector('[data-inc]')!.setAttribute('aria-label', `Sumar un ${name}`);
+      li.querySelector('[data-dec]')!.addEventListener('click', () => change(id, -1));
+      li.querySelector('[data-inc]')!.addEventListener('click', () => change(id, 1));
+      lines.appendChild(li);
+    });
+    items.forEach((it) => {
+      const n = order.get(it.dataset.id!) || 0;
+      it.classList.toggle('in-order', n > 0);
+      (it.querySelector('.qty') as HTMLElement).textContent = n ? `× ${n}` : '';
+    });
+    bar.hidden = count === 0;
+    document.body.classList.toggle('has-order', count > 0);
+    if (!count) openSheet(false);
+    (bar.querySelector('.ob-count') as HTMLElement).textContent = count === 1 ? '1 plato' : `${count} platos`;
+    (bar.querySelector('.ob-total') as HTMLElement).textContent = fmt(sum);
+    const msg = ['¡Hola Mantel Largo! Quiero hacer un pedido para retirar:', ...rows.map((r) => `• ${r}`), `Total: ${fmt(sum)}`, '', 'Mi nombre es: ', 'Paso a retirar a las: '].join('\n');
+    send.href = `https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent(msg)}`;
+  }
+  function change(id: string, d: number) {
+    const n = (order.get(id) || 0) + d;
+    if (n <= 0) order.delete(id); else order.set(id, n);
+    render();
+  }
+  items.forEach((it) => it.querySelector('[data-add]')!.addEventListener('click', () => change(it.dataset.id!, 1)));
+  toggle.addEventListener('click', () => openSheet(sheet.hidden));
+  sheet.querySelector('[data-close]')!.addEventListener('click', () => openSheet(false));
+  sheet.querySelector('[data-clear]')!.addEventListener('click', () => { order.clear(); render(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) openSheet(false); });
+</script>
+
+<style>
+  :global(body.page-carta header.nav) { position: relative; }
+  /* Con pedido en curso, la barra inferior ya es el acceso a WhatsApp: ocultamos el botón flotante para no superponer. */
+  :global(body.has-order .wa-float) { display: none; }
+
+  .carta-head .container { max-width: 900px; }
+  .carta-head { padding: clamp(1.5rem, 4vw, 3.5rem) 0 1.5rem; background: var(--c-paper); }
+  .carta-head h1 { font-size: clamp(4rem, 14vw, 10rem); line-height: .85; margin: .9rem 0 1rem; text-transform: uppercase; font-stretch: 75%; }
+  .sub { color: var(--c-muted); max-width: 52ch; font-size: 1.05rem; }
+  .tools { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center; margin-top: 1.75rem; scroll-margin-top: 1rem; }
+  .search { position: relative; flex: 1 1 320px; max-width: 520px; }
+  .search svg { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--c-muted); pointer-events: none; }
+  .search input { width: 100%; min-height: 52px; padding: .8rem 1rem .8rem 2.9rem; border: 2px solid var(--c-ink); border-radius: 999px; background: var(--c-input); font: 400 1.05rem/1.2 var(--font-body); }
+  .search input:focus { outline: 3px solid var(--c-tomato); outline-offset: 2px; }
+  .filters { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .fchip { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: .5rem 1rem; border: 1.5px solid var(--c-line-strong); border-radius: 999px; background: transparent; font: 600 .92rem/1 var(--font-display); color: var(--c-ink); transition: background .2s, color .2s, border-color .2s; }
+  .fchip:hover { border-color: var(--c-ink); }
+  .fchip[aria-pressed='true'] { background: var(--c-ink); color: var(--c-paper); border-color: var(--c-ink); }
+  .result { min-height: 1.5em; margin-top: .9rem; font-style: italic; color: var(--c-tomato-text); }
+
+  /* Iconos de etiquetas (SVG en máscara: heredan el color del texto) */
+  .ic { width: 15px; height: 15px; background: currentColor; flex: none; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+  .t-veggie { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M5 19c0-8 5-13 15-14-1 10-6 15-14 15'/%3E%3Cpath d='M5 19l8-8'/%3E%3C/svg%3E"); }
+  .t-sinTacc { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 21V8M12 8c-2-1-3-3-3-5 2 1 3 3 3 5zm0 0c2-1 3-3 3-5-2 1-3 3-3 5zM12 13c-2-1-3-3-3-5M12 13c2-1 3-3 3-5'/%3E%3Cpath d='M4 4l16 16'/%3E%3C/svg%3E"); }
+  .t-picante { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M14 7c4 1 6 4 5 8-1 5-8 7-14 6 5-2 7-5 7-9 0-3 1-5 2-5z'/%3E%3Cpath d='M14 7c0-2 1-3 3-4'/%3E%3C/svg%3E"); }
+  .t-compartir { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='3'/%3E%3Ccircle cx='17' cy='9' r='2.5'/%3E%3Cpath d='M2 20c0-4 3-6 6-6s6 2 6 6M14 14.5c1-.5 2-.5 3-.5 3 0 5 2 5 5'/%3E%3C/svg%3E"); }
+
+  /* Pestañas fijas */
+  .tabs { position: sticky; top: 0; z-index: 60; background: var(--c-ink); color: var(--c-paper); }
+  .tabs-in { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; padding: .45rem max(1.25rem, calc((100vw - 900px) / 2)); scroll-snap-type: x proximity; }
+  .tabs-in::-webkit-scrollbar { display: none; }
+  .tab, .tab-search { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 999px; text-decoration: none; font: 600 .95rem/1 var(--font-display); white-space: nowrap; scroll-snap-align: start; transition: background .2s, color .2s; }
+  .tab[hidden] { display: none; }
+  .tab-search { padding: 0 .85rem; border: 1.5px solid rgb(243 234 217 / .35); margin-right: .35rem; }
+  .tab:hover { background: rgb(243 234 217 / .12); }
+  .tab[aria-current='true'] { background: var(--c-mustard); color: var(--c-ink); }
+  .tab:focus-visible, .tab-search:focus-visible { outline-color: var(--c-mustard); outline-offset: -3px; }
+
+  /* Carta */
+  .carta { padding-block: 1rem 5rem; max-width: 900px; }
+  .cat { scroll-margin-top: 72px; padding-top: clamp(2.5rem, 6vw, 4rem); }
+  .cat-head { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1rem; align-items: baseline; padding-bottom: 1rem; border-bottom: 2px solid var(--c-ink); }
+  .cat-num { font: 800 1rem/1 var(--font-display); color: var(--c-tomato-text); }
+  .cat-head h2 { font-size: clamp(2.3rem, 7vw, 3.6rem); text-transform: uppercase; font-stretch: 75%; }
+  .cat-head p { grid-column: 2; font-style: italic; color: var(--c-muted); font-size: 1.05rem; }
+  .items { list-style: none; margin: 0; padding: 0; }
+  .item { padding: 1.25rem 0 1.1rem; border-bottom: 1px dashed var(--c-line-strong); transition: background .2s; }
+  .item.in-order { background: linear-gradient(90deg, rgb(227 168 46 / .18), transparent 70%); }
+  .it-main { display: flex; align-items: baseline; gap: .6rem; }
+  .it-main h3 { font-size: clamp(1.2rem, 3.6vw, 1.45rem); font-stretch: 88%; line-height: 1.15; }
+  .note { display: inline-block; margin-left: .5rem; vertical-align: .2em; font: 700 .62rem/1 var(--font-display); letter-spacing: .12em; text-transform: uppercase; background: var(--c-tomato); color: var(--c-on-tomato); padding: .3rem .4rem; border-radius: 2px; font-stretch: 100%; white-space: nowrap; }
+  .leader { flex: 1 1 1.5rem; min-width: 1.5rem; border-bottom: 2px dotted var(--c-line-strong); transform: translateY(-.3em); }
+  .price { font: 800 1.25rem/1 var(--font-display); white-space: nowrap; }
+  .desc { margin-top: .35rem; color: var(--c-muted); font-size: 1.02rem; line-height: 1.45; max-width: 60ch; }
+  .it-foot { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .7rem; }
+  .tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+  .tag { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .55rem; border-radius: 999px; font: 600 .78rem/1 var(--font-display); background: var(--c-paper-2); }
+  .tag.t-picante { background: #f6d3c6; color: #7d2412; }
+  .tag.t-veggie { background: #dbe5cf; color: #24401f; }
+  .tag.t-sinTacc { background: #f2e0b5; color: #5a3f06; }
+  .add { margin-left: auto; display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: .4rem .95rem .4rem .75rem; border-radius: 999px; border: 1.5px solid var(--c-ink); background: transparent; font: 700 .88rem/1 var(--font-display); color: var(--c-ink); transition: background .2s, color .2s; }
+  .add:hover { background: var(--c-ink); color: var(--c-paper); }
+  .in-order .add { background: var(--c-ink); color: var(--c-paper); }
+  .qty:empty { display: none; }
+  .empty { padding: 3rem 0; text-align: center; display: grid; gap: 1.25rem; justify-items: center; }
+  .empty[hidden] { display: none; }
+  .legend { margin-top: 3rem; padding: 1.5rem; background: var(--c-paper-2); border-left: 4px solid var(--c-tomato); display: grid; gap: .6rem; font-size: 1rem; }
+  @media (max-width: 480px) {
+    .add-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+    .add { padding: .4rem .7rem; min-width: 44px; justify-content: center; }
+  }
+
+  /* Barra de pedido */
+  .order { position: fixed; z-index: 85; left: 0; right: 0; bottom: 0; padding: 0 max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-bottom)); pointer-events: none; }
+  .order[hidden] { display: none; }
+  .order > * { pointer-events: auto; max-width: 720px; margin-inline: auto; }
+  .order-bar { display: flex; gap: .5rem; align-items: center; background: var(--c-ink); color: var(--c-paper); padding: .5rem; border-radius: 999px; box-shadow: 0 10px 30px rgb(38 23 15 / .35); }
+  .ob-sum { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .7rem; text-align: left; background: none; border: 0; color: inherit; min-height: 48px; padding: .3rem .9rem; border-radius: 999px; }
+  .ob-count { font: 700 .95rem/1.1 var(--font-display); }
+  .ob-total { font: 800 1.2rem/1.1 var(--font-display); color: var(--c-mustard); }
+  .ob-more { font-size: .85rem; text-decoration: underline; opacity: .8; }
+  .ob-send { min-height: 48px; padding: .6rem 1.1rem; font-size: .95rem; white-space: nowrap; }
+  .order-sheet { background: var(--c-input); color: var(--c-ink); border: 2px solid var(--c-ink); border-radius: 12px; padding: 1.1rem 1.2rem; margin-bottom: .6rem; max-height: 55vh; overflow: auto; box-shadow: 0 10px 30px rgb(38 23 15 / .25); }
+  .order-sheet[hidden] { display: none; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .5rem; }
+  .sheet-head h2 { font-size: 1.5rem; text-transform: uppercase; font-stretch: 78%; }
+  .x { width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; border-radius: 50%; }
+  .lines { list-style: none; margin: 0; padding: 0; }
+  .lines :global(li) { display: grid; grid-template-columns: 1fr auto auto; gap: .75rem; align-items: center; padding: .55rem 0; border-bottom: 1px dashed var(--c-line-strong); font-size: 1rem; line-height: 1.25; }
+  .lines :global(.l-ctrl) { display: inline-flex; align-items: center; gap: .2rem; }
+  .lines :global(.l-ctrl button) { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--c-line-strong); background: none; font: 700 1.2rem/1 var(--font-display); }
+  .lines :global(.l-n) { min-width: 1.5rem; text-align: center; font: 700 1rem/1 var(--font-display); }
+  .lines :global(.l-price) { font: 700 1rem/1 var(--font-display); min-width: 5rem; text-align: right; }
+  .clear { margin-top: .6rem; background: none; border: 0; color: var(--c-tomato-text); text-decoration: underline; min-height: 44px; padding: 0; font-size: .95rem; }
+  @media (max-width: 480px) {
+    .ob-more { display: none; }
+    .ob-send { padding: .6rem .9rem; font-size: .88rem; }
+    .lines :global(li) { grid-template-columns: 1fr auto; }
+    .lines :global(.l-price) { grid-column: 2; grid-row: 1; }
+    .lines :global(.l-ctrl) { grid-column: 1 / -1; }
+  }
+</style>

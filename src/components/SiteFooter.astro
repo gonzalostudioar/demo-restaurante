@@ -1,0 +1,36 @@
+---
+import { site, waLink } from '../config/site';
+---
+<footer class="foot">
+  <div class="container">
+    <p class="foot-word" aria-hidden="true">Mantel <span>Largo</span></p>
+    <div class="foot-grid">
+      <div>
+        <h2>El bodegón</h2>
+        <p>Cocina de bodegón, pastas amasadas cada mañana y vermut a toda hora, en una esquina de Pichincha.</p>
+      </div>
+      <div>
+        <h2>Dónde</h2>
+        <p>{site.contact.street}<br />Barrio Pichincha, Rosario</p>
+        <p><a href={site.contact.mapsUrl} target="_blank" rel="noopener">Cómo llegar ↗</a></p>
+      </div>
+      <div>
+        <h2>Horarios</h2>
+        <ul>{site.schedule.map((s) => <li>{s.days}: {s.label}</li>)}</ul>
+      </div>
+      <div>
+        <h2>Contacto</h2>
+        <ul>
+          <li><a href={waLink()} target="_blank" rel="noopener">WhatsApp {site.contact.phone}</a></li>
+          <li><a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></li>
+          <li>Instagram {site.social.instagram}</li>
+          <li><a href="/carta">Ver la carta</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-legal">
+      <span>© 2026 {site.name}. Precios en pesos argentinos, IVA incluido.</span>
+      <span>Proyecto conceptual de portfolio: negocio ficticio, no es un cliente real.</span>
+    </div>
+  </div>
+</footer>
